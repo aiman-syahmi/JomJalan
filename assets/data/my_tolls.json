@@ -1,0 +1,37 @@
+{
+  "version": "2026-q4",
+  "currency": "MYR",
+  "vehicle_class": "class_1",
+  "open_plazas": [
+    {
+      "id": "ldp_puchong_south",
+      "name": "Puchong South",
+      "lat": 3.005,
+      "lon": 101.618,
+      "fare": 2.10
+    },
+    {
+      "id": "duke_sentul",
+      "name": "Sentul Pasar",
+      "lat": 3.192,
+      "lon": 101.696,
+      "fare": 2.50
+    }
+  ],
+  "closed_pairs": [
+    {
+      "corridor": "PLUS",
+      "from": "Sungai Besi",
+      "to": "Skudai",
+      "fare": 33.21,
+      "plazas": 2
+    },
+    {
+      "corridor": "PLUS",
+      "from": "Sungai Besi",
+      "to": "Ayer Keroh",
+      "fare": 12.87,
+      "plazas": 2
+    }
+  ]
+}

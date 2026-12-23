@@ -3,11 +3,11 @@ import 'package:geolocator/geolocator.dart';
 import '../models/route_models.dart';
 
 double estimateTollRm(
-  MyPlace from,
-  MyPlace to,
-  double distanceKm,
-  bool isTollFree,
-) {
+    MyPlace from,
+    MyPlace to,
+    double distanceKm,
+    bool isTollFree,
+    ) {
   if (isTollFree) return 0.0;
   final pair = '${from.name}|${to.name}';
   if (pair.contains('Johor') && pair.contains('Kuala Lumpur')) return 47.40;
@@ -17,6 +17,55 @@ double estimateTollRm(
   if (pair.contains('Penang') && pair.contains('Kuala Lumpur')) return 43.30;
   if (distanceKm < 25) return 0.0;
   return double.parse((distanceKm * 0.136).toStringAsFixed(2));
+}
+
+int estimateTollPlazaCount(
+    List<dynamic> maneuvers, {
+      required bool isTollFree,
+      required double distanceKm,
+    }) {
+  if (isTollFree || distanceKm < 25) return 0;
+
+  int count = 0;
+  String? lastTollKey;
+
+  for (final m in maneuvers) {
+    if (m is! Map) continue;
+    final isToll = m['toll'] == true;
+    if (!isToll) {
+      lastTollKey = null;
+      continue;
+    }
+
+    final names = (m['street_names'] is List)
+        ? (m['street_names'] as List).join('/').toLowerCase().trim()
+        : (m['instruction']?.toString().toLowerCase().trim() ?? '');
+    final key = names.isNotEmpty ? names : 'toll';
+
+    if (key != lastTollKey) {
+      count++;
+      lastTollKey = key;
+    }
+  }
+
+  if (count == 0) {
+    return (distanceKm / 95).ceil().clamp(1, 12);
+  }
+  return count;
+}
+
+String formatTollAmount(RouteOption route, {bool includeEst = false}) {
+  if (route.isTollFree || route.tollRm <= 0) return 'Free';
+  final prefix = route.isTollEstimate ? '~RM ' : 'RM ';
+  final suffix = (includeEst && route.isTollEstimate) ? ' est.' : '';
+  return '$prefix${route.tollRm.toStringAsFixed(2)}$suffix';
+}
+
+String formatTollCount(RouteOption route) {
+  if (route.isTollFree || route.tollPlazaCount <= 0) return '0 tolls';
+  final prefix = route.isTollEstimate ? '~' : '';
+  final unit = route.tollPlazaCount == 1 ? 'toll' : 'tolls';
+  return '$prefix${route.tollPlazaCount} $unit';
 }
 
 String formatDuration(int totalMin) {
@@ -53,9 +102,9 @@ String formatEta(int durationMin) {
 }
 
 ({String text, Color color})? upcomingCongestionAhead(
-  RouteOption route,
-  int currentPointIndex,
-) {
+    RouteOption route,
+    int currentPointIndex,
+    ) {
   if (route.points.isEmpty || route.trafficSegments.isEmpty) return null;
 
   final clampedIdx = currentPointIndex.clamp(0, route.points.length - 1);
@@ -72,12 +121,12 @@ String formatEta(int durationMin) {
     );
 
     final severity =
-        seg.level == TrafficLevel.heavy ? 'Heavy jam' : 'Slow traffic';
+    seg.level == TrafficLevel.heavy ? 'Heavy jam' : 'Slow traffic';
     final distLabel = metersAhead < 150
         ? 'right ahead'
         : metersAhead < 1000
-            ? 'in ${(metersAhead / 50).round() * 50} m'
-            : 'in ${(metersAhead / 1000).toStringAsFixed(1)} km';
+        ? 'in ${(metersAhead / 50).round() * 50} m'
+        : 'in ${(metersAhead / 1000).toStringAsFixed(1)} km';
 
     final color = seg.level == TrafficLevel.heavy
         ? const Color(0xFFFF5566)

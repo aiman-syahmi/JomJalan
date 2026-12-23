@@ -41,6 +41,8 @@ class RouteOption {
   final double distanceKm;
   final int durationMin;
   final double tollRm;
+  final int tollPlazaCount;
+  final bool isTollEstimate;
   final List<MapPoint> points;
   final List<dynamic> maneuvers;
   final bool isTollFree;
@@ -51,6 +53,8 @@ class RouteOption {
     required this.distanceKm,
     required this.durationMin,
     required this.tollRm,
+    this.tollPlazaCount = 0,
+    this.isTollEstimate = true,
     required this.points,
     required this.maneuvers,
     required this.isTollFree,
