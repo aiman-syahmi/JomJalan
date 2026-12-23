@@ -129,7 +129,8 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
-  void _scheduleRouteRedraw({Duration delay = const Duration(milliseconds: 900)}) {
+  void _scheduleRouteRedraw(
+      {Duration delay = const Duration(milliseconds: 900)}) {
     _redrawRetryTimer?.cancel();
     _redrawRetryTimer = Timer(delay, () {
       if (!mounted || _routes.isEmpty || _isNavigating) return;
@@ -164,6 +165,7 @@ class _MapScreenState extends State<MapScreen> {
       _errorText = null;
       _isNavigating = false;
       _gpsActive = false;
+      _activeManeuverIndex = 0;
     });
 
     _routeWatchdog = Timer(const Duration(seconds: 28), () {
@@ -440,7 +442,8 @@ class _MapScreenState extends State<MapScreen> {
     );
 
     if (active.maneuvers.isNotEmpty) {
-      final firstInstr = active.maneuvers.first['instruction']?.toString() ?? '';
+      final firstInstr =
+          active.maneuvers.first['instruction']?.toString() ?? '';
       if (firstInstr.isNotEmpty) {
         _voice.speak(firstInstr);
       }
@@ -485,13 +488,38 @@ class _MapScreenState extends State<MapScreen> {
   Future<void> _stopNavigation() async {
     await _positionSub?.cancel();
     _positionSub = null;
+    final fallbackPoint = _lastGpsPoint;
     _lastGpsPoint = null;
     await _voice.stop();
     if (!mounted) return;
+
     setState(() {
       _isNavigating = false;
       _gpsActive = false;
+      _activeManeuverIndex = 0;
     });
+
+    final resetTarget = fallbackPoint != null
+        ? LatLng(fallbackPoint.latitude, fallbackPoint.longitude)
+        : (_origin != null
+        ? LatLng(_origin!.coords.latitude, _origin!.coords.longitude)
+        : const LatLng(1.4648, 103.7646));
+
+    try {
+      await _mapController?.animateCamera(
+        CameraUpdate.newCameraPosition(
+          CameraPosition(
+            target: resetTarget,
+            zoom: 11.0,
+            bearing: 0.0,
+            tilt: 0.0,
+          ),
+        ),
+      );
+    } catch (e) {
+      debugPrint('Reset camera bearing failed: $e');
+    }
+
     await _drawAllRoutesOnMap(notifyOnTimeout: false);
   }
 
@@ -581,7 +609,9 @@ class _MapScreenState extends State<MapScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (activeManeuver != null && activeRoute != null)
+                  if (_isNavigating &&
+                      activeManeuver != null &&
+                      activeRoute != null)
                     Material(
                       type: MaterialType.transparency,
                       child: ManeuverBanner(
